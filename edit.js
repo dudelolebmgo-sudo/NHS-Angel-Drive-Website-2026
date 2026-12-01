@@ -215,6 +215,7 @@
     let changed = false;
     const grades = [...new Set(data.classes.map(c => String(c.grade)))];
     grades.forEach(g => {
+      if (Drive.isWhole(g)) return; // Central Office has no sections
       data.classes.filter(c => String(c.grade) === g).sort(Drive.compareClasses).forEach((c, i) => {
         if (String(c.section) !== String(i + 1)) { c.section = String(i + 1); changed = true; }
       });
@@ -355,8 +356,9 @@
 
   // ---------- Classes ----------
   // Every grade at the school, in order. Each gets a "Sections" dropdown.
-  const SCHOOL_GRADES = ["Nursery", "Junior Kinder", "Kinder", "1", "2", "3", "4", "5"];
+  const SCHOOL_GRADES = ["Nursery", "Junior Kinder", "Kinder", "1", "2", "3", "4", "5", "Central Office"];
   const SECTION_CHOICES = [[0, "Not in the drive"], [1, "1 section"], [2, "2 sections"], [3, "3 sections"]];
+  const WHOLE_CHOICES = [[0, "Not in the drive"], [1, "In the drive"]];
 
   function gradeList() {
     const extra = data.classes.map(c => String(c.grade)).filter(g => !SCHOOL_GRADES.includes(g));
@@ -368,6 +370,11 @@
   }
 
   function idFor(g, s) {
+    if (Drive.isWhole(g)) {
+      let id = "co", n = 2;
+      while (data.classes.some(c => c.id === id)) id = `co-${n++}`;
+      return id;
+    }
     const short = { "Nursery": "n", "Junior Kinder": "jk", "Kinder": "k" }[g] || ("g" + g).toLowerCase().replace(/[^a-z0-9]+/g, "");
     let id = `${short}-${s}`, n = 2;
     while (data.classes.some(c => c.id === id)) id = `${short}-${s}-${n++}`;
@@ -382,7 +389,8 @@
     $("grade-body").innerHTML = gradeList().map(g => {
       const cs = classesIn(g);
       const n = cs.length;
-      const choices = SECTION_CHOICES.some(([v]) => v === n) ? SECTION_CHOICES : [...SECTION_CHOICES, [n, n + " sections"]];
+      const base = Drive.isWhole(g) ? WHOLE_CHOICES : SECTION_CHOICES;
+      const choices = base.some(([v]) => v === n) ? base : [...base, [n, n + " sections"]];
       return `<tr data-grade="${esc(g)}">
         <td><strong>${esc(Drive.gradeName(g))}</strong></td>
         <td><select aria-label="Sections in ${esc(Drive.gradeName(g))}">${choices.map(([v, l]) => `<option value="${v}"${v === n ? " selected" : ""}>${l}</option>`).join("")}</select></td>
@@ -415,7 +423,7 @@
       for (let k = cs.length; k < want; k++) {
         while (used.has(String(s))) s++;
         used.add(String(s));
-        data.classes.push({ id: idFor(g, String(s)), grade: g, section: String(s) });
+        data.classes.push({ id: idFor(g, String(s)), grade: g, section: Drive.isWhole(g) ? "" : String(s) });
       }
     }
     renderClasses();

@@ -3,6 +3,12 @@ const Drive = {
   // Early-years grades come before Grade 1, in this order.
   EARLY: ["nursery", "junior kinder", "kinder"],
 
+  // Groups that take part as a whole, with no sections (shown as just "Central Office").
+  WHOLE: ["central office"],
+  isWhole(g) {
+    return Drive.WHOLE.includes(String(g).trim().toLowerCase());
+  },
+
   // Tidy what someone types: "kinder", "K" -> "Kinder"; "JK" -> "Junior Kinder"; "Grade 3" -> "3"
   normalizeGrade(g) {
     const s = String(g).trim().replace(/\s+/g, " ");
@@ -10,7 +16,8 @@ const Drive = {
     const alias = {
       "nursery": "Nursery", "n": "Nursery",
       "junior kinder": "Junior Kinder", "junior kindergarten": "Junior Kinder", "jk": "Junior Kinder", "pre-k": "Junior Kinder", "prek": "Junior Kinder",
-      "kinder": "Kinder", "kindergarten": "Kinder", "k": "Kinder", "kg": "Kinder"
+      "kinder": "Kinder", "kindergarten": "Kinder", "k": "Kinder", "kg": "Kinder",
+      "central office": "Central Office", "office": "Central Office"
     };
     if (alias[low]) return alias[low];
     const m = low.match(/^(?:grade\s*)?(\d+)(?:st|nd|rd|th)?(?:\s*grade)?$/);
@@ -22,15 +29,16 @@ const Drive = {
     return /^\d+$/.test(String(g).trim()) ? `Grade ${g}` : String(g);
   },
 
-  // "Grade 1-1", "Junior Kinder-2"
+  // "Grade 1-1", "Junior Kinder-2", "Central Office"
   classLabel(c) {
-    return `${Drive.gradeName(c.grade)}-${c.section}`;
+    return c.section ? `${Drive.gradeName(c.grade)}-${c.section}` : Drive.gradeName(c.grade);
   },
 
   gradeKey(g) {
     const s = String(g).trim().toLowerCase();
     const early = Drive.EARLY.indexOf(s);
     if (early > -1) return [0, early];
+    if (Drive.WHOLE.includes(s)) return [3, s]; // after every grade
     const n = parseFloat(s);
     return isNaN(n) ? [2, s] : [1, n];
   },
